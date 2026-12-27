@@ -47,14 +47,16 @@ jobs:
           echo "src-link packages_ci $GITHUB_WORKSPACE" > /tmp/sdk/feeds.conf
 
           cd /tmp/sdk
+          mkdir -p staging_dir/host
+          touch staging_dir/host/.prereq-build
           if [ -n "$KEY_BUILD" ]; then
             printf '%s\n' "$KEY_BUILD" > key-build
           fi
           ./scripts/feeds update packages_ci
           ./scripts/feeds install -a -p packages_ci
-          make defconfig
+          make defconfig FORCE=1
           for PKG in $PACKAGES; do
-            make "package/$PKG/compile" V=s
+            make "package/$PKG/compile" V=s FORCE=1
           done
 
           # Merge all custom ipks into target packages directory and regenerate signed index

@@ -46,13 +46,15 @@ jobs:
       - name: Compile changed packages with 18.06.7 SDK
         run: |
           cd /tmp/sdk
+          mkdir -p staging_dir/host
+          touch staging_dir/host/.prereq-build
           ./scripts/feeds update packages_ci
           ./scripts/feeds install -a -p packages_ci
-          make defconfig
+          make defconfig FORCE=1
           for PKG in $PACKAGES; do
-            make "package/$PKG/compile" V=s
+            make "package/$PKG/compile" V=s FORCE=1
           done
-          make package/index V=s
+          make package/index V=s FORCE=1
 
       - name: Collect built ipk packages
         run: |
