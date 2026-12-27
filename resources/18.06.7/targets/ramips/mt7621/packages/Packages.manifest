@@ -77,17 +77,17 @@ SHA256sum: c08dd2fe5fc35fb184c8bf6186d5e8ee499166c8ccacb9b14854d9e7eb51bc05
 Description:  GNU Standard C++ Library v3
 
 Package: semana-cron
-Version: 0.1.0-1
+Version: 0.1.0-2
 Depends: libc
 Source: /home/runner/work/openwrt-packages/openwrt-packages/utils/semana-cron
 License: MIT
 Section: utils
 Maintainer: Rafael Calleja <rafaelcalleja@gmail.com>
 Architecture: mipsel_24kc
-Installed-Size: 8021
-Filename: semana-cron_0.1.0-1_mipsel_24kc.ipk
-Size: 8867
-SHA256sum: 6862938927af2e48c7288ce3e4564f4e9339ae02fbf6f47c54e17a858e640739
+Installed-Size: 8020
+Filename: semana-cron_0.1.0-2_mipsel_24kc.ipk
+Size: 8861
+SHA256sum: 9c54839a28e2c49b644c0660afc2b936e66ad6e55cf9b4d28dbefe8917b7ecb5
 Description:  Standalone C99 weekly cron schedule generator exported from pixel-dsl,
  paired with an OpenWrt UCI-backed crontab rotator for weekly self-rotation.
 
