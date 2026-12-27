@@ -463,7 +463,7 @@ static void build_solution_candidate(
     s1->margen_minutos = m1;
     format_single_point_cron(s1->cron_inicio, sizeof(s1->cron_inicio), b1_start, sol->dias_cron);
     format_single_point_cron(s1->cron_fin, sizeof(s1->cron_fin), b1_end, sol->dias_cron);
-    snprintf(s1->cron, sizeof(s1->cron), "%s", s1->cron_inicio);
+    memcpy(s1->cron, s1->cron_inicio, sizeof(s1->cron));
 
     CronSegment *s2 = &sol->tramos[sol->tramos_count++];
     s2->desde_hora = b2_start / 60;
@@ -474,7 +474,7 @@ static void build_solution_candidate(
     s2->margen_minutos = m2;
     format_single_point_cron(s2->cron_inicio, sizeof(s2->cron_inicio), b2_start, sol->dias_cron);
     format_single_point_cron(s2->cron_fin, sizeof(s2->cron_fin), b2_end, sol->dias_cron);
-    snprintf(s2->cron, sizeof(s2->cron), "%s", s2->cron_inicio);
+    memcpy(s2->cron, s2->cron_inicio, sizeof(s2->cron));
   } else {
     int b_start = start_total_min;
     int b_dur = spec->duracion_horas * 60 + margen_total_minutos;
@@ -489,7 +489,7 @@ static void build_solution_candidate(
     s1->margen_minutos = margen_total_minutos;
     format_single_point_cron(s1->cron_inicio, sizeof(s1->cron_inicio), b_start, sol->dias_cron);
     format_single_point_cron(s1->cron_fin, sizeof(s1->cron_fin), b_end, sol->dias_cron);
-    snprintf(s1->cron, sizeof(s1->cron), "%s", s1->cron_inicio);
+    memcpy(s1->cron, s1->cron_inicio, sizeof(s1->cron));
   }
 
   CronSegment *last = &sol->tramos[sol->tramos_count - 1];

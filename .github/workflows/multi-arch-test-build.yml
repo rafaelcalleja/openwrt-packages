@@ -72,7 +72,7 @@ jobs:
           PKG_ROOTS=$(find . -name Makefile | \
             grep -v ".*/src/Makefile" | \
             sed -e 's@./\(.*\)/Makefile@\1/@')
-          CHANGES=$(git diff --diff-filter=d --name-only origin/$BRANCH...)
+          CHANGES=$(git diff --diff-filter=d --name-only origin/${{ github.base_ref }}...)
 
           for ROOT in $PKG_ROOTS; do
             for CHANGE in $CHANGES; do
@@ -91,13 +91,13 @@ jobs:
           echo "PACKAGES=$PACKAGES" >> $GITHUB_ENV
 
       - name: Build
-        uses: openwrt/gh-action-sdk@v5
+        uses: openwrt/gh-action-sdk@v11
         env:
           ARCH: ${{ matrix.arch }}-${{ env.BRANCH }}
           FEEDNAME: packages_ci
 
       - name: Move created packages to project dir
-        run: cp bin/packages/${{ matrix.arch }}/packages_ci/*.ipk . || true
+        run: cp bin/packages/${{ matrix.arch }}/packages_ci/*.ipk bin/packages/${{ matrix.arch }}/packages_ci/*.apk . 2>/dev/null || true
 
       - name: Collect metadata
         run: |
@@ -132,7 +132,7 @@ jobs:
           done
           echo >> PKG-INFO
           echo Full file listing: >> PKG-INFO
-          ls -al *.ipk >> PKG-INFO || true
+          ls -al *.ipk *.apk >> PKG-INFO 2>/dev/null || true
           cat PKG-INFO
 
       - name: Store packages
@@ -141,6 +141,7 @@ jobs:
           name: ${{env.ARCHIVE_NAME}}-packages
           path: |
             *.ipk
+            *.apk
             PKG-INFO
 
       - name: Store logs
@@ -156,8 +157,7 @@ jobs:
 
       - name: Register QEMU
         if: ${{ matrix.runtime_test }}
-        run: |
-          sudo docker run --rm --privileged aptman/qus -s -- -p
+        uses: docker/setup-qemu-action@v4
 
       - name: Build Docker container
         if: ${{ matrix.runtime_test }}
