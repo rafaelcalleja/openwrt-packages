@@ -1,0 +1,23 @@
+Package: semana-cron
+Version: 0.1.0-r1
+Depends: libc
+Provides: semana-cron-any
+Source: /feed/utils/semana-cron
+License: MIT
+Section: utils
+Maintainer: Rafael Calleja <rafaelcalleja@gmail.com>
+Architecture: mipsel_24kc
+Installed-Size: 15286
+Description: Standalone C99 weekly cron schedule generator exported from pixel-dsl, paired with an OpenWrt UCI-backed crontab rotator for weekly self-rotation.
+
+Package: udptunnel
+Version: 0.0.1-r2
+Depends: libc
+Provides: udptunnel-any
+Source: /feed/net/udptunnel
+Section: net
+URL: https://github.com/rfc1036/udptunnel
+Architecture: mipsel_24kc
+Installed-Size: 12347
+Description: UDPTunnel is a small program which can tunnel UDP packets bi-directionally over a TCP connection. Its primary purpose (and original motivation) is to allow multi-media conferences to traverse a firewall which allows only outgoing TCP connections.
+

@@ -1,0 +1,8 @@
+{
+  "version": 2,
+  "architecture": "mipsel_24kc",
+  "packages": {
+    "semana-cron": "0.1.0-r1",
+    "udptunnel": "0.0.1-r2"
+  }
+}
