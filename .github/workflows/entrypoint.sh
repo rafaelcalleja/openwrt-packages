@@ -31,7 +31,7 @@ run_pkg_test() {
 }
 
 if command -v opkg >/dev/null 2>&1; then
-	opkg update
+	opkg update || true
 
 	for PKG in /ci/*.ipk; do
 		[ -f "$PKG" ] || continue
