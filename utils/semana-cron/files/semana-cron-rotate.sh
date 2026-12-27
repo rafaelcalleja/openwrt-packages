@@ -1,5 +1,5 @@
 #!/bin/sh
-set -eu
+set -e
 
 # shellcheck disable=SC1091
 . /lib/functions.sh
