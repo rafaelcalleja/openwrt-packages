@@ -65,6 +65,7 @@ jobs:
           find /tmp/sdk/bin/packages/mipsel_24kc/packages_ci/ -name '*.ipk' -exec cp {} "$OUT_DIR/" \;
           (
             cd "$OUT_DIR"
+            export PATH="/tmp/sdk/staging_dir/host/bin:$PATH"
             /tmp/sdk/scripts/ipkg-make-index.sh . > Packages.manifest
             grep -vE '^(Maintainer|LicenseFiles|Source|Require)' Packages.manifest > Packages
             gzip -9nc Packages > Packages.gz
@@ -86,4 +87,7 @@ jobs:
           git config user.name github-actions
           git config user.email github-actions@github.com
           git add -A
-          (git commit -m "bump packages ($BRANCH)" && git push) || true
+          if ! git diff --cached --quiet; then
+            git commit -m "bump packages ($BRANCH)"
+            git push origin gh-pages
+          fi
