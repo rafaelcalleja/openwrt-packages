@@ -2,9 +2,10 @@ name: Generate downloads repository
 
 on:
   push:
-    branch:
+    branches:
       - main
       - 'openwrt-*'
+      - '18.06.*'
 
 jobs:
   key-generation:
@@ -16,7 +17,7 @@ jobs:
       group: ${{ github.workflow }}-${{ github.ref }}
       cancel-in-progress: true
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
         if: ${{ env.HAVE_TOKEN_KEY_PRIVATE != 'true' }}
@@ -47,12 +48,12 @@ jobs:
         if: ${{ env.HAVE_TOKEN_KEY_PRIVATE != 'true' }}
       - name: Store targets
         if: ${{ env.HAVE_TOKEN_KEY_PRIVATE != 'true' }}
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
           name: generate-keys-${{ github.run_id }}
           path: keys/
           if-no-files-found: error
-      - uses: actions/download-artifact@v3
+      - uses: actions/download-artifact@v4
         if: ${{ env.HAVE_TOKEN_KEY_PRIVATE != 'true' }}
         with:
           name: generate-keys-${{ github.run_id }}
@@ -129,7 +130,7 @@ jobs:
           #  target: x86-64
           #  runtime_test: true
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - name: Determine branch name
@@ -158,7 +159,6 @@ jobs:
 
           for ROOT in $PKG_ROOTS; do
             PACKAGES+=$(echo "$ROOT" | sed -e 's@.*/\(.*\)/@\1 @')
-            break
           done
 
           # fallback to test packages if nothing explicitly changes this is
@@ -185,13 +185,13 @@ jobs:
           V: s
 
       - name: Store targets
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
           name: ${{env.ARCHIVE_NAME}}-targets
           path: bin/targets/
           if-no-files-found: error
 
-      - uses: actions/download-artifact@v3
+      - uses: actions/download-artifact@v4
         with:
           name: ${{env.ARCHIVE_NAME}}-targets
           path: bin/targets/
