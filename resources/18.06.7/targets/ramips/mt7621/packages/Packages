@@ -66,6 +66,19 @@ Size: 366303
 SHA256sum: c08dd2fe5fc35fb184c8bf6186d5e8ee499166c8ccacb9b14854d9e7eb51bc05
 Description:  GNU Standard C++ Library v3
 
+Package: semana-cron
+Version: 0.1.0-1
+Depends: libc
+License: MIT
+Section: utils
+Architecture: mipsel_24kc
+Installed-Size: 8021
+Filename: semana-cron_0.1.0-1_mipsel_24kc.ipk
+Size: 8867
+SHA256sum: 6862938927af2e48c7288ce3e4564f4e9339ae02fbf6f47c54e17a858e640739
+Description:  Standalone C99 weekly cron schedule generator exported from pixel-dsl,
+ paired with an OpenWrt UCI-backed crontab rotator for weekly self-rotation.
+
 Package: udptunnel
 Version: 0.0.1-2
 Depends: libc
@@ -73,8 +86,8 @@ Section: net
 Architecture: mipsel_24kc
 Installed-Size: 6729
 Filename: udptunnel_0.0.1-2_mipsel_24kc.ipk
-Size: 7541
-SHA256sum: 1c96caf645b3a356d76222e8ba9ea37fe94e38db33d29135f52a7e4c38aa51d8
+Size: 7559
+SHA256sum: c64829a05aa155d4a7ed57af041d924a65b2248982b2ed36cf8f8e2a179a4339
 Description:  UDPTunnel is a small program which can tunnel UDP packets bi-directionally
  over a TCP connection. Its primary purpose (and original motivation) is to
  allow multi-media conferences to traverse a firewall which allows only outgoing
