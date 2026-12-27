@@ -5,29 +5,13 @@ on:
 
 jobs:
   build:
-    name: Test ${{ matrix.arch }}
+    name: Test ramips-mt7621 (18.06.7)
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - arch: ramips-mt7621
-            target: mt7621
-            container: openwrtorg/sdk
 
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
-      - name: Determine branch name
-        run: |
-          BRANCH="${GITHUB_BASE_REF#refs/heads/}"
-          if [ "$BRANCH" == "main" ]; then
-            BRANCH=master
-          fi
-          echo "Building for $BRANCH"
-          echo "BRANCH=$BRANCH" >> $GITHUB_ENV
 
       - name: Determine changed packages
         run: |
@@ -46,32 +30,40 @@ jobs:
           done
 
           PACKAGES="${PACKAGES:-semana-cron}"
-
           echo "Building $PACKAGES"
-          echo "PACKAGES=$PACKAGES" >> $GITHUB_ENV
-          echo "ARCH=${{ matrix.arch }}-${{ env.BRANCH }}" >> $GITHUB_ENV
+          echo "PACKAGES=$PACKAGES" >> "$GITHUB_ENV"
 
-      - name: Build
-        uses: rafaelcalleja/gh-action-sdk@0.0.1
-        env:
-          CONTAINER: ${{ matrix.container }}
-          ARCH: ${{ env.ARCH }}
-          FEEDNAME: packages_ci
-          NO_DEFAULT_FEEDS: true
-          NO_REFRESH_CHECK: true
-          NO_SHFMT_CHECK: true
-          PACKAGES: ${{ env.PACKAGES }}
-          V: s
+      - name: Download and prepare OpenWrt 18.06.7 MT7621 SDK
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gawk file unzip
+          SDK_URL="https://downloads.openwrt.org/releases/18.06.7/targets/ramips/mt7621/openwrt-sdk-18.06.7-ramips-mt7621_gcc-7.3.0_musl.Linux-x86_64.tar.xz"
+          curl -fsSL "$SDK_URL" -o /tmp/sdk.tar.xz
+          mkdir -p /tmp/sdk
+          tar -xf /tmp/sdk.tar.xz -C /tmp/sdk --strip-components=1
+          echo "src-link packages_ci $GITHUB_WORKSPACE" > /tmp/sdk/feeds.conf
+
+      - name: Compile changed packages with 18.06.7 SDK
+        run: |
+          cd /tmp/sdk
+          ./scripts/feeds update packages_ci
+          ./scripts/feeds install -a -p packages_ci
+          make defconfig
+          for PKG in $PACKAGES; do
+            make "package/$PKG/compile" V=s
+          done
+          make package/index V=s
 
       - name: Collect built ipk packages
         run: |
-          find bin/ -name '*.ipk' -exec cp {} . \; || true
-          ls -la *.ipk
+          mkdir -p "$GITHUB_WORKSPACE/dist-ipk"
+          find /tmp/sdk/bin/ -name '*.ipk' -exec cp {} "$GITHUB_WORKSPACE/dist-ipk/" \;
+          ls -la "$GITHUB_WORKSPACE/dist-ipk/"
+          file "$GITHUB_WORKSPACE/dist-ipk/"*.ipk
 
       - name: Store packages
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.ARCH }}-packages
-          path: |
-            *.ipk
+          name: ramips-mt7621-18.06.7-packages
+          path: dist-ipk/*.ipk
           if-no-files-found: error

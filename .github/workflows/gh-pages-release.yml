@@ -8,200 +8,80 @@ on:
       - '18.06.*'
 
 jobs:
-  key-generation:
-    runs-on: ubuntu-latest
-    env:
-      GH_TOKEN: ${{ secrets.GH_TOKEN }}
-      HAVE_TOKEN_KEY_PRIVATE: ${{ secrets.TOKEN_KEY_BUILD_PRIVATE != '' }}
-    concurrency:
-      group: ${{ github.workflow }}-${{ github.ref }}
-      cancel-in-progress: true
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-        if: ${{ env.HAVE_TOKEN_KEY_PRIVATE != 'true' }}
-      - run: |
-          echo "artifacts_dir=${ARTIFACTS_DIR:-$GITHUB_WORKSPACE}" >> "$GITHUB_OUTPUT"
-        shell: bash
-        id: inputs
-        if: ${{ env.HAVE_TOKEN_KEY_PRIVATE != 'true' }}
-      - run: sudo chown -R 1000:1000 ${{ steps.inputs.outputs.artifacts_dir }}
-        shell: bash
-        if: ${{ env.HAVE_TOKEN_KEY_PRIVATE != 'true' }}
-      - name: GENERATE KEY_BUILD
-        if: ${{ env.HAVE_TOKEN_KEY_PRIVATE != 'true' }}
-        uses: rafaelcalleja/docker-run-action@v3
-        env:
-          GITHUB_REPOSITORY: ${{ github.action_repository }}
-        with:
-          image: openwrt/sdk:latest
-          options: -e GITHUB_REPOSITORY -e GH_TOKEN -v ${{ steps.inputs.outputs.artifacts_dir }}:/artifacts
-          run: |
-            set -x
-            mkdir -p /artifacts/keys/
-            ./staging_dir/host/bin/usign -G -s /artifacts/keys/key-build -p /artifacts/keys/key-build.pub -c "build key $GITHUB_REPOSITORY:${{ github.sha }}"
-            FINGERPRINT=$(./staging_dir/host/bin/usign -F -p /artifacts/keys/key-build.pub)
-            mv /artifacts/keys/key-build.pub /artifacts/keys/$FINGERPRINT
-      - run: sudo chown -R --reference=${{ steps.inputs.outputs.artifacts_dir }}/.. ${{ steps.inputs.outputs.artifacts_dir }}
-        shell: bash
-        if: ${{ env.HAVE_TOKEN_KEY_PRIVATE != 'true' }}
-      - name: Store targets
-        if: ${{ env.HAVE_TOKEN_KEY_PRIVATE != 'true' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: generate-keys-${{ github.run_id }}
-          path: keys/
-          if-no-files-found: error
-      - uses: actions/download-artifact@v4
-        if: ${{ env.HAVE_TOKEN_KEY_PRIVATE != 'true' }}
-        with:
-          name: generate-keys-${{ github.run_id }}
-          path: keys/
-      - name: Generate Secrets
-        if: ${{ env.HAVE_TOKEN_KEY_PRIVATE != 'true' }}
-        run : |
-          export KEY_BUILD="$(cat keys/key-build)"
-          gh secret set TOKEN_KEY_BUILD_PRIVATE --body "$KEY_BUILD"
-          rm keys/key-build
-      - name: Commit Keys
-        if: ${{ env.HAVE_TOKEN_KEY_PRIVATE != 'true' }}
-        run: |
-          git config user.name  github-actions
-          git config user.email github-actions@github.com
-          rm .keys/* -rf
-          git rm -r .keys/*
-          mkdir -p .keys/
-          cp keys/* .keys/
-          git add .keys/*
-          git commit -m "bump key build public"
-          git push
-          git checkout gh-pages
-          find keys/ -maxdepth 1 -type f |head -1|xargs -i cp {} public.key
-          git add public.key
-          git commit -m "bump key build public"
-          git push
   pages-release:
-    needs:
-      - key-generation
-    name: Main ${{ matrix.arch }}
+    name: Release ramips-mt7621 (18.06.7)
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          #- arch: arc_archs
-          #  target: archs38-generic
-          #  runtime_test: false
-          #
-          #- arch: arm_cortex-a9_vfpv3-d16
-          #  target: mvebu-cortexa9
-          #  runtime_test: false
-
-          #- arch: mips_24kc
-          #  target: ath79-generic
-          #  runtime_test: false
-
-          - arch: ramips-mt7621
-            target: mt7621
-            container: openwrtorg/sdk
-          #
-          #- arch: powerpc_464fp
-          #  target: apm821xx-nand
-          #  runtime_test: false
-          #
-          #- arch: powerpc_8540
-          #  target: mpc85xx-p1010
-          #  runtime_test: false
-          #
-          #- arch: aarch64_cortex-a53
-          #  target: mvebu-cortexa53
-          #  runtime_test: true
-          #
-          #- arch: arm_cortex-a15_neon-vfpv4
-          #  target: armvirt-32
-          #  runtime_test: true
-          #
-          #- arch: i386_pentium-mmx
-          #  target: x86-geode
-          #  runtime_test: true
-          #
-          #- arch: x86_64
-          #  target: x86-64
-          #  runtime_test: true
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Determine branch name
+
+      - name: Determine branch and packages
         run: |
-          BRANCH="${GITHUB_BASE_REF#refs/heads/}"
-          
-          if [ -z "$BRANCH" ]; then
-            BRANCH=${GITHUB_REF##*/}            
-          fi
-          
-          if [ -z "$BRANCH" ]; then
-            BRANCH=${{ github.ref_name }}
-          fi
-          
-          if [ "$BRANCH" == "main" ] || [ -z "$BRANCH" ]; then
-            BRANCH=master            
-          fi
-          
-          echo "Building for $BRANCH"
-          echo "BRANCH=$BRANCH" >> $GITHUB_ENV
-      - name: Determine changed packages
-        run: |
+          BRANCH="${GITHUB_REF_NAME}"
           PKG_ROOTS=$(find . -name Makefile | \
             grep -v ".*/src/Makefile" | \
             sed -e 's@./\(.*\)/Makefile@\1/@')
 
+          PACKAGES=""
           for ROOT in $PKG_ROOTS; do
             PACKAGES+=$(echo "$ROOT" | sed -e 's@.*/\(.*\)/@\1 @')
           done
 
-          # fallback to test packages if nothing explicitly changes this is
-          # should run if other mechanics in packages.git changed
-          PACKAGES="${PACKAGES:-vim attendedsysupgrade-common bmon}"
+          echo "Building for $BRANCH: $PACKAGES"
+          echo "BRANCH=$BRANCH" >> "$GITHUB_ENV"
+          echo "PACKAGES=$PACKAGES" >> "$GITHUB_ENV"
 
-          echo "Building $PACKAGES"
-          echo "PACKAGES=$PACKAGES" >> $GITHUB_ENV
-          echo "ARCHIVE_NAME=${{ matrix.arch }}-${{ env.BRANCH }}" >> $GITHUB_ENV
-          echo "ARCH=${{ matrix.arch }}-${{ env.BRANCH }}" >> $GITHUB_ENV
-
-
-      - name: Compile packages in the feed
-        uses: rafaelcalleja/gh-action-sdk@0.0.1
+      - name: Download and build all packages with OpenWrt 18.06.7 SDK
         env:
-          CONTAINER: ${{ matrix.container }}
-          ARCH: ${{ env.ARCH }}
-          FEEDNAME: packages_ci
-          NO_DEFAULT_FEEDS: true
-          NO_REFRESH_CHECK: true
-          NO_SHFMT_CHECK: true
           KEY_BUILD: ${{ secrets.TOKEN_KEY_BUILD_PRIVATE }}
-          PACKAGES: ${{ env.PACKAGES }}
-          V: s
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gawk file unzip
+          SDK_URL="https://downloads.openwrt.org/releases/18.06.7/targets/ramips/mt7621/openwrt-sdk-18.06.7-ramips-mt7621_gcc-7.3.0_musl.Linux-x86_64.tar.xz"
+          curl -fsSL "$SDK_URL" -o /tmp/sdk.tar.xz
+          mkdir -p /tmp/sdk
+          tar -xf /tmp/sdk.tar.xz -C /tmp/sdk --strip-components=1
+          echo "src-link packages_ci $GITHUB_WORKSPACE" > /tmp/sdk/feeds.conf
 
-      - name: Store targets
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{env.ARCHIVE_NAME}}-targets
-          path: bin/targets/
-          if-no-files-found: error
+          cd /tmp/sdk
+          if [ -n "$KEY_BUILD" ]; then
+            printf '%s\n' "$KEY_BUILD" > key-build
+          fi
+          ./scripts/feeds update packages_ci
+          ./scripts/feeds install -a -p packages_ci
+          make defconfig
+          for PKG in $PACKAGES; do
+            make "package/$PKG/compile" V=s
+          done
 
-      - uses: actions/download-artifact@v4
-        with:
-          name: ${{env.ARCHIVE_NAME}}-targets
-          path: bin/targets/
+          # Merge all custom ipks into target packages directory and regenerate signed index
+          OUT_DIR="/tmp/sdk/bin/targets/ramips/mt7621/packages"
+          mkdir -p "$OUT_DIR"
+          find /tmp/sdk/bin/packages/mipsel_24kc/packages_ci/ -name '*.ipk' -exec cp {} "$OUT_DIR/" \;
+          (
+            cd "$OUT_DIR"
+            /tmp/sdk/scripts/ipkg-make-index.sh . > Packages.manifest
+            grep -vE '^(Maintainer|LicenseFiles|Source|Require)' Packages.manifest > Packages
+            gzip -9nc Packages > Packages.gz
+            if [ -f /tmp/sdk/key-build ]; then
+              /tmp/sdk/staging_dir/host/bin/usign -S -m Packages -s /tmp/sdk/key-build -x Packages.sig
+            fi
+          )
+          ls -la "$OUT_DIR"
+
       - name: Deploy created packages to gh-pages
         run: |
-          git checkout gh-pages 
-          mkdir -p "resources/${{ env.BRANCH }}/targets" -p
-          cp -R bin/targets/* "resources/${{ env.BRANCH }}/targets"
-          ./scripts/make-index-html.sh ./resources/
-          git config user.name  github-actions
+          git checkout gh-pages
+          DEST="resources/${{ env.BRANCH }}/targets/ramips/mt7621/packages"
+          mkdir -p "$DEST"
+          cp -R /tmp/sdk/bin/targets/ramips/mt7621/packages/* "$DEST/"
+          if [ -x ./scripts/make-index-html.sh ]; then
+            ./scripts/make-index-html.sh ./resources/
+          fi
+          git config user.name github-actions
           git config user.email github-actions@github.com
           git add -A
-          (git commit -m "bump packages" && git push) || true        
+          (git commit -m "bump packages ($BRANCH)" && git push) || true
